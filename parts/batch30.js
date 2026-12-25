@@ -1,0 +1,21 @@
+// BATCH 30 — animated text effects (editable; every letter moves on its own, 2D and 3D)
+(function(){const {COL,rpoly}=DW;const B=30,K=COL.K,S=Math.sin,PI=Math.PI;
+const ctr=shps=>{let x0=1e9,x1=-1e9,y0=1e9,y1=-1e9;shps.forEach(s=>s.c.forEach(c=>{const n=c.length;if(c[0]==='O'){x0=Math.min(x0,c[1]-c[3]);x1=Math.max(x1,c[1]+c[3]);y0=Math.min(y0,c[2]-c[3]);y1=Math.max(y1,c[2]+c[3])}else if(n>=3){const x=c[n-2],y=c[n-1];x0=Math.min(x0,x);x1=Math.max(x1,x);y0=Math.min(y0,y);y1=Math.max(y1,y)}}));return[(x0+x1)/2,(y0+y1)/2]};
+const make=(font,col,o={},opt={})=>txt=>{const t=DW.textShapes(txt,font,{perLetter:true,italicPad:0,...opt});const piv={};
+ const layers=t.glyphs.flatMap(g=>{piv['g'+g.i]=ctr(g.shps);return g.shps.map(s=>({shp:s,col:typeof col==='function'?col(g.i):col,base:1,name:'g'+g.i,...o}))});return{ar:t.ar,layers,piv,n:t.glyphs.length}};
+const textPart=(id,name,def,build,fx)=>{const base={id,batch:B,cat:'TEXT',name};
+ const mk=txt=>{let built=null;const get=()=>built||(built=build(txt));const q={...base,txt,get layers(){return get().layers},get ar(){return get().ar}};
+  DW.animLayers(q,(n,t)=>fx(+n.slice(1),t,get().n),n=>get().piv[n]);q.withText=s=>mk(s||' ');return q};
+ return DW.add(mk(def))};
+const RB=['#ff2a2a','#ff8a00','#ffd400','#3fd13a','#2fb0ff','#8a5cff','#ff7ad9'];
+textPart('tx_wave','WAVE','WAVY',make('900 {S} "Arial Black", sans-serif','#2fb0ff'),(i,t)=>({y:S(t*4-i*.7)*12}));
+textPart('tx_jump','JUMPING','JUMP!',make('900 {S} Impact, sans-serif',COL.Y),(i,t,n)=>{const k=(t*1.2)%1,d=k*n*1.6-i;return{y:d>0&&d<1?-S(d*PI)*22:0}});
+textPart('tx_shaky','SHAKY','SCARED',make('900 {S} "Arial Black", sans-serif','#ffffff'),(i,t)=>({x:S(t*47+i*3)*2,y:S(t*53+i*5)*2,r:S(t*41+i)*.06}));
+textPart('tx_pop','POP','POP POP',make('bold {S} "Arial Rounded MT Bold", Arial, sans-serif',i=>RB[i%7],{puff:4}),(i,t,n)=>{const k=(t*.9)%1,d=k*n*1.4-i;return{s:d>0&&d<1?1+S(d*PI)*.35:1}});
+textPart('tx_typeon','TYPE ON','HELLO WORLD',make('bold {S} "Courier New", monospace','#7dff2e'),(i,t,n)=>{const k=(t*.35)%1;return{o:i<k*(n+3)?1:0}});
+textPart('tx_flicker','NEON FLICKER','OPEN 24/7',make('900 {S} "Arial Black", sans-serif','#ff3fd0',{dk:.6,m:{emissive:'#ff3fd0',emissiveIntensity:.2}},{stroke:14}),(i,t)=>{const r=DW.hash(Math.floor(t*12)+i*31);return{o:r<.12?.15:1}});
+textPart('tx_swing','SWING','SWING',make('900 {S} Impact, sans-serif','#ff8a00'),(i,t)=>({r:S(t*3+i*.6)*.3}));
+textPart('tx_dropin','DROP IN','BOOM',make('900 {S} "Arial Black", sans-serif',COL.R),(i,t,n)=>{const k=(t*.5)%1,d=Math.min(1,Math.max(0,k*n*1.5-i));const e=1-Math.pow(1-d,3);return{y:-(1-e)*60,o:d>0?1:0}});
+textPart('tx_flip','LETTER FLIP','FLIP',make('900 {S} "Arial Black", sans-serif',i=>RB[i%7]),(i,t)=>({sx:Math.cos(t*3-i*.6)}));
+textPart('tx_zoom','ZOOM PULSE','LOUD',make('900 {S} Impact, sans-serif','#ffffff'),(i,t)=>({s:1+.18*Math.max(0,S(t*6))}));
+})();
